@@ -14,8 +14,10 @@ def main():
 
     parser = argparse.ArgumentParser(description="Chatbot")
     parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
     user_prompt = args.user_prompt
+    is_verbose = args.verbose
     messages = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
 
     client = genai.Client(api_key=api_key)
@@ -27,9 +29,11 @@ def main():
     if usage_metadata is None:
         raise RuntimeError("API request has failed")
 
-    print(f"User prompt: {user_prompt}")
-    print(f"Prompt tokens: {usage_metadata.prompt_token_count}")
-    print(f"Response tokens: {usage_metadata.candidates_token_count}")
+    if is_verbose:
+        print(f"User prompt: {user_prompt}")
+        print(f"Prompt tokens: {usage_metadata.prompt_token_count}")
+        print(f"Response tokens: {usage_metadata.candidates_token_count}")
+
     print("Response:")
     print(response.text)
 
