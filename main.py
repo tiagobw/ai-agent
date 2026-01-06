@@ -2,6 +2,7 @@ import os
 import argparse
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 
 def main():
@@ -15,13 +16,13 @@ def main():
     parser.add_argument("user_prompt", type=str, help="User prompt")
     args = parser.parse_args()
     user_prompt = args.user_prompt
+    messages = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
 
     client = genai.Client(api_key=api_key)
-    content = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=user_prompt,
+    response = client.models.generate_content(
+        model="gemini-2.5-flash", contents=messages
     )
-    usage_metadata = content.usage_metadata
+    usage_metadata = response.usage_metadata
 
     if usage_metadata is None:
         raise RuntimeError("API request has failed")
@@ -30,7 +31,7 @@ def main():
     print(f"Prompt tokens: {usage_metadata.prompt_token_count}")
     print(f"Response tokens: {usage_metadata.candidates_token_count}")
     print("Response:")
-    print(content.text)
+    print(response.text)
 
 
 if __name__ == "__main__":
