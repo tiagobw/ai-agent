@@ -1,0 +1,20 @@
+from functions.get_files_info import get_files_info
+
+
+def test_get_files_info(working_directory, directory="."):
+    directory_name = directory
+    if directory == ".":
+        directory_name = "current"
+    print(f"Result for {directory_name} directory:")
+    result = get_files_info(working_directory, directory)
+    indented_lines = []
+    for line in result.splitlines():
+        indent = "    " if "Error:" in line else "  "
+        indented_lines.append(indent + line)
+    print("\n".join(indented_lines))
+
+
+test_get_files_info("calculator", ".")
+test_get_files_info("calculator", "pkg")
+test_get_files_info("calculator", "/bin")
+test_get_files_info("calculator", "../")
