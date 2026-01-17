@@ -23,45 +23,61 @@ def main():
     messages = [types.Content(role="user", parts=[types.Part(text=user_prompt)])]
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=messages,
-        config=types.GenerateContentConfig(
-            tools=[available_functions], system_instruction=system_prompt, temperature=0
-        ),
-    )
-    usage_metadata = response.usage_metadata
 
-    if usage_metadata is None:
-        raise RuntimeError("API request has failed")
+    for _ in range(20):
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=messages,
+            config=types.GenerateContentConfig(
+                tools=[available_functions],
+                system_instruction=system_prompt,
+                temperature=0,
+            ),
+        )
 
-    if is_verbose:
-        print(f"User prompt: {user_prompt}")
-        print(f"Prompt tokens: {usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {usage_metadata.candidates_token_count}")
+        if response.candidates:
+            for candidate in response.candidates:
+                messages.append(candidate.content)
 
-    print("Response:")
-    if response.function_calls:
-        for function_call in response.function_calls:
-            function_call_result = call_function(function_call, is_verbose)
+        usage_metadata = response.usage_metadata
 
-            if not function_call_result.parts:
-                raise Exception("The .parts list is empty!")
+        if usage_metadata is None:
+            raise RuntimeError("API request has failed")
 
-            if not function_call_result.parts[0].function_response:
-                raise Exception("The function_response is invalid!")
+        if is_verbose:
+            print(f"User prompt: {user_prompt}")
+            print(f"Prompt tokens: {usage_metadata.prompt_token_count}")
+            print(f"Response tokens: {usage_metadata.candidates_token_count}")
 
-            if not function_call_result.parts[0].function_response.response:
-                raise Exception("Invalid response!")
+        if response.function_calls:
+            for function_call in response.function_calls:
+                function_call_result = call_function(function_call, is_verbose)
 
-            function_results = []
-            function_results.append(function_call_result.parts[0])
+                if not function_call_result.parts:
+                    raise Exception("The .parts list is empty!")
 
-            if is_verbose:
-                print(f"-> {function_call_result.parts[0].function_response.response}")
+                if not function_call_result.parts[0].function_response:
+                    raise Exception("The function_response is invalid!")
 
-    else:
-        print(response.text)
+                if not function_call_result.parts[0].function_response.response:
+                    raise Exception("Invalid response!")
+
+                function_results = []
+                function_results.append(function_call_result.parts[0])
+                messages.append(types.Content(role="user", parts=function_results))
+
+                if is_verbose:
+                    print(
+                        f"-> {function_call_result.parts[0].function_response.response}"
+                    )
+
+        else:
+            print("Response:")
+            print(response.text)
+            return
+
+    print("Unfortunately, the model couldn't produce a final response.")
+    exit(1)
 
 
 if __name__ == "__main__":
